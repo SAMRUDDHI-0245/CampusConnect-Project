@@ -1,134 +1,184 @@
 # CampusConnect
 
+# CampusConnect
+
 CampusConnect is a student community platform for discovering peers, building connections, sharing opportunities, and managing applications.
 
-## Technology
+## Technology Stack
 
 - **MongoDB Atlas** with Mongoose
 - **Express.js** and **Node.js**
-- **React** and **Vite**
+- **React.js** and **Vite**
 - JWT authentication and bcryptjs password hashing
 
 ## Architecture
 
 ```text
-backend/
-  config/       MongoDB connection and environment validation
-  controller/   Authentication, profile, opportunity, and application logic
-  middleware/   JWT authentication, authorization, and request logging
-  models/       Mongoose models
-  routes/       Express API routes
-  test/         Backend unit and live integration tests
-frontend/
-  src/services/ Frontend API clients
-databases/      Historical SQL design artifacts (not used by the backend)
+campusconnect/
+├── backend/
+│   ├── config/       MongoDB connection and environment validation
+│   ├── controller/   Authentication, profile, opportunity, and application logic
+│   ├── middleware/   JWT authentication and authorization
+│   ├── models/       Mongoose models
+│   ├── routes/       Express API routes
+│   └── test/         Backend unit and integration tests
+├── frontend/
+│   └── src/
+│       └── services/ Frontend API clients
+└── databases/        Historical SQL design artifacts
 ```
 
-The React/Vite frontend calls the Express API at `http://localhost:3000` by default. The API connects to MongoDB before it starts listening.
+The React/Vite frontend communicates with the Express API at `http://localhost:3000` by default. The API connects to MongoDB before starting the server.
 
-## Main features
+## Main Features
 
 - Student registration and login
 - JWT-protected profile retrieval and updates
-- Public opportunity listings and owner-controlled opportunity CRUD
-- Opportunity applications, student application history, owner-only applicant views, and status updates
+- Public opportunity listings
+- Opportunity creation, updating, and deletion by owners
+- Opportunity applications and application history
+- Owner-only applicant views and application status updates
 - Role-protected admin dashboard
-- Student skills, connections, and reports are represented in the data design/models, but there are no corresponding API routes in the current backend
 
-## MongoDB Atlas setup
+Student skills, connections, and reports are represented in the data models, but corresponding API routes are not currently implemented.
 
-1. Create an Atlas cluster and database user.
-2. Allow the development machine's IP in Atlas Network Access.
-3. Copy the cluster connection URI and substitute the database user, password, cluster host, and database name. URL-encode special characters in the password.
-4. Do not commit the real URI or credentials.
+## MongoDB Atlas Setup
 
-## Environment configuration
+1. Create a MongoDB Atlas cluster.
+2. Create a database user.
+3. Allow your development machine's IP address through Atlas Network Access.
+4. Copy your MongoDB connection URI.
+5. Configure the URI in your backend environment file.
+6. Never commit database credentials.
 
-Create `backend/.env` from `backend/.env.example` and set:
+## Environment Configuration
+
+Create `backend/.env` using `backend/.env.example`.
 
 | Variable | Purpose |
-| --- | --- |
-| `PORT` | Backend HTTP port (defaults to `3000`) |
-| `MONGODB_URI` | MongoDB connection string; required |
-| `JWT_SECRET` | Secret used to sign and verify JWTs; required |
-| `CLIENT_URL` | Allowed frontend origin (development default: `http://localhost:5173`) |
+|---|---|
+| `PORT` | Backend HTTP port (default: 3000) |
+| `MONGODB_URI` | MongoDB connection string |
+| `JWT_SECRET` | Secret used to sign and verify JWTs |
+| `CLIENT_URL` | Allowed frontend origin |
 
-The backend exits before listening if `MONGODB_URI` or `JWT_SECRET` is missing. Keep `backend/.env` private and use a strong, unique JWT secret.
+Keep `backend/.env` private and use a strong, unique JWT secret.
 
-## Install and run
+## Installation and Running
 
-Install backend dependencies:
+### 1. Clone the repository
 
-```sh
+```bash
+git clone https://github.com/SAMRUDDHI-0245/CampusConnect-Project.git
+cd CampusConnect-Project
+```
+
+### 2. Install backend dependencies
+
+```bash
 npm install --prefix backend
 ```
 
-Configure `backend/.env`, then start the backend:
+### 3. Configure environment variables
 
-```sh
+Create `backend/.env` and configure your MongoDB URI and JWT secret.
+
+### 4. Start the backend
+
+```bash
 npm start --prefix backend
 ```
 
-In another terminal, install and start the frontend:
+Backend runs at:
 
-```sh
+`http://localhost:3000`
+
+### 5. Install frontend dependencies
+
+Open another terminal:
+
+```bash
 npm install --prefix frontend
+```
+
+### 6. Start the frontend
+
+```bash
 npm run dev --prefix frontend
 ```
 
-The Vite development server normally runs at `http://localhost:5173`.
+Frontend normally runs at:
 
-## API overview
+`http://localhost:5173`
 
-All routes below are served from `http://localhost:3000`. Protected routes require `Authorization: Bearer <JWT>`.
+## API Overview
 
-| Method | Path | Access |
-| --- | --- | --- |
-| `POST` | `/api/auth/register` | Public |
-| `POST` | `/api/auth/login` | Public |
-| `GET`, `PATCH` | `/api/profile` | Authenticated user |
-| `GET` | `/api/opportunities` | Public |
-| `POST` | `/api/opportunities` | Authenticated user |
-| `PATCH`, `DELETE` | `/api/opportunities/:id` | Opportunity owner |
-| `POST` | `/api/applications/:opportunityId` | Authenticated student |
-| `GET` | `/api/applications/my` | Authenticated student |
-| `GET` | `/api/applications/opportunity/:opportunityId` | Opportunity owner |
-| `PATCH` | `/api/applications/:id` | Opportunity owner |
-| `GET` | `/api/admin/dashboard` | Admin |
-| `GET` | `/api/health`, `/api/db-test` | Health checks |
+All routes are served from `http://localhost:3000`.
 
-## Authentication and authorization
+Protected routes require:
 
-Registration stores a bcryptjs password hash and login returns a signed JWT. Password hashes are not included in API responses. The frontend should send the token as a bearer token for protected requests. Opportunity modifications and applicant details are restricted to the opportunity owner; the admin dashboard requires the `ADMIN` role.
-
-## Tests
-
-Run the backend unit tests:
-
-```sh
-node --test backend/test/models.test.js backend/test/authController.test.js backend/test/profileController.test.js backend/test/opportunityController.test.js backend/test/applicationController.test.js backend/test/authorize.test.js backend/test/config.test.js
+```text
+Authorization: Bearer <JWT>
 ```
 
-The live integration check requires a reachable MongoDB instance, valid backend environment settings, and a running backend:
+| Method | Endpoint | Access |
+|---|---|---|
+| POST | `/api/auth/register` | Public |
+| POST | `/api/auth/login` | Public |
+| GET, PATCH | `/api/profile` | Authenticated user |
+| GET | `/api/opportunities` | Public |
+| POST | `/api/opportunities` | Authenticated user |
+| PATCH, DELETE | `/api/opportunities/:id` | Opportunity owner |
+| POST | `/api/applications/:opportunityId` | Authenticated student |
+| GET | `/api/applications/my` | Authenticated student |
+| GET | `/api/applications/opportunity/:opportunityId` | Opportunity owner |
+| PATCH | `/api/applications/:id` | Opportunity owner |
+| GET | `/api/admin/dashboard` | Admin |
+| GET | `/api/health`, `/api/db-test` | Health checks |
 
-```sh
+## Authentication and Authorization
+
+- Passwords are hashed using bcryptjs.
+- JWT tokens are issued after successful login.
+- Password hashes are never returned in API responses.
+- Protected endpoints require a valid bearer token.
+- Opportunity modifications and applicant details are restricted to the opportunity owner.
+- The admin dashboard requires the ADMIN role.
+
+## Testing
+
+Run backend unit tests:
+
+```bash
+node --test backend/test/*.test.js
+```
+
+For live integration testing, configure `backend/.env`, ensure MongoDB Atlas is reachable, and run:
+
+```bash
 node backend/test/live-integration.js
 ```
 
-Build the frontend:
-
-```sh
-npm run build --prefix frontend
-```
-
-## GitHub
-
-Repository: [SAMRUDDHI-0245/CampusConnect-Project](https://github.com/SAMRUDDHI-0245/CampusConnect-Project)
+The live integration test verifies authentication, profiles, opportunities, applications, authorization, database persistence, and temporary test-data cleanup.
 
 ## Screenshots
 
-Add current application screenshots here:
+Add screenshots of the following application pages:
 
-- `![CampusConnect home page](docs/screenshots/home.png)` — Home page
-- `![CampusConnect opportunities](docs/screenshots/opportunities.png)` — Opportunities
-- `![CampusConnect profile](docs/screenshots/profile.png)` — Student profile
+- Landing page
+- Student registration and login
+- Student dashboard
+- Opportunity listing
+- Opportunity creation
+- Student profile
+- Application management
+- Admin dashboard
+
+## Contributors
+
+- **Samruddhi Lande** – [SAMRUDDHI-0245](https://github.com/SAMRUDDHI-0245)
+- **Rohan Dhikale** – [rohan-112005](https://github.com/rohan-112005)
+
+## Repository
+
+[CampusConnect – GitHub Repository](https://github.com/SAMRUDDHI-0245/CampusConnect-Project)
