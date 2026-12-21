@@ -1,7 +1,8 @@
 require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
-const pool = require("./db");
+const mongoose = require("mongoose");
+const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
 const opportunityRoutes = require("./routes/opportunityRoutes");
 const logger = require("./middleware/logger");
@@ -46,25 +47,35 @@ app.get("/api/health", (req, res) => {
 
 app.get("/api/db-test", async (req, res) => {
     try {
-        const result = await pool.query("SELECT NOW()");
+        await mongoose.connection.db.admin().ping();
 
         res.json({
             status: "ok",
-            databaseTime: result.rows[0].now
+            message: "MongoDB connection is healthy"
         });
 
     } catch (error) {
-        console.error("DATABASE ERROR:", error);
+        console.error("MongoDB health check failed:", error.message);
 
         res.status(500).json({
             status: "error",
-            message: error.message
+            message: "MongoDB health check failed"
         });
     }
 });
 
-app.listen(PORT, () => {
-    console.log(
-        `CampusConnect server running on http://localhost:${PORT}`
-    );
-});
+const startServer = async () => {
+    try {
+        await connectDB();
+        app.listen(PORT, () => {
+            console.log(
+                `CampusConnect server running on http://localhost:${PORT}`
+            );
+        });
+    } catch (error) {
+        console.error("Failed to connect to MongoDB:", error.message);
+        process.exitCode = 1;
+    }
+};
+
+startServer();
