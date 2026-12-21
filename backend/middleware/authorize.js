@@ -1,35 +1,33 @@
-const pool = require("../db");
+const mongoose = require("mongoose");
+const Opportunity = require("../models/Opportunity");
 
 const authorizeOpportunityOwner = async (req, res, next) => {
     try {
         const { id } = req.params;
 
-        const result = await pool.query(
-            `
-            SELECT created_by
-            FROM opportunities
-            WHERE id = $1
-            `,
-            [id]
-        );
+        if (!mongoose.isObjectIdOrHexString(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid opportunity ID"
+            });
+        }
 
-        // Opportunity doesn't exist
-        if (result.rows.length === 0) {
+        const opportunity = await Opportunity.findById(id).select("created_by");
+
+        if (!opportunity) {
             return res.status(404).json({
                 success: false,
                 message: "Opportunity not found"
             });
         }
 
-        // User doesn't own the opportunity
-        if (String(result.rows[0].created_by) !== String(req.user.id)) {
+        if (opportunity.created_by.toString() !== String(req.user.id)) {
             return res.status(403).json({
                 success: false,
                 message: "You are not allowed to perform this action"
             });
         }
 
-        // User is authorized
         next();
 
     } catch (error) {
