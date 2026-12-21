@@ -1,0 +1,54 @@
+
+# Environment Variables
+
+
+.env
+.env.*
+!.env.example
+backend/.env
+
+
+
+# Node.js
+
+
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+
+
+# Logs
+
+
+*.log
+
+
+
+# Build / Coverage
+
+
+dist/
+build/
+coverage/
+
+
+
+# Operating System Files
+
+
+.DS_Store
+Thumbs.db
+
+
+
+# IDE / Editor Files
+
+
+.vscode/
+.idea/
+
+# Database backups
+database-backup/
