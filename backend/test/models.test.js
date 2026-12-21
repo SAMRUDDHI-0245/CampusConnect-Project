@@ -34,7 +34,17 @@ test("User validates required fields, role, year, and unique email index", async
         error => Boolean(error.errors.role)
     );
 
-    for (const year of [0, 5, 2.5]) {
+    for (const year of [undefined, null, 1, 2, 3, 4]) {
+        const validUser = new User({
+            name: "Student",
+            email: "student@example.test",
+            password_hash: "hashed-password",
+            year
+        });
+        await validUser.validate();
+    }
+
+    for (const year of [0, 5, 2.5, "not-a-number"]) {
         await assert.rejects(
             new User({
                 name: "Student",

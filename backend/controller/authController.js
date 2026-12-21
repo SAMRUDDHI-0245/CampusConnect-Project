@@ -1,7 +1,9 @@
-const pool = require("../db");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const User = require("../models/User");
 
+const MAX_BCRYPT_PASSWORD_BYTES = 72;
+const dummyPasswordHash = bcrypt.hash("CampusConnect dummy login password", 10);
 
 const register = async (req, res) => {
     try {
@@ -21,60 +23,72 @@ const register = async (req, res) => {
             });
         }
 
-        // 2. Check whether email already exists
-        const existingUser = await pool.query(
-            `
-            SELECT id
-            FROM users
-            WHERE email = $1
-            `,
-            [email]
-        );
+        if (typeof email !== "string") {
+            return res.status(400).json({
+                success: false,
+                message: "Email must be a valid string"
+            });
+        }
 
-        if (existingUser.rows.length > 0) {
+        if (
+            typeof password !== "string" ||
+            Buffer.byteLength(password, "utf8") > MAX_BCRYPT_PASSWORD_BYTES
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Password must be 72 bytes or fewer"
+            });
+        }
+
+        const normalizedEmail = email.trim().toLowerCase();
+        const existingUser = await User.findOne({ email: normalizedEmail });
+
+        if (existingUser) {
             return res.status(409).json({
                 success: false,
                 message: "Email already registered"
             });
         }
 
-        // 3. Hash password
         const passwordHash = await bcrypt.hash(password, 10);
+        const user = await User.create({
+            name,
+            email: normalizedEmail,
+            password_hash: passwordHash,
+            branch: branch || null,
+            year: year === undefined ? undefined : year
+        });
 
-        // 4. Store user in PostgreSQL
-        const result = await pool.query(
-            `
-            INSERT INTO users
-                (name, email, password_hash, branch, year)
-            VALUES
-                ($1, $2, $3, $4, $5)
-            RETURNING
-                id,
-                name,
-                email,
-                role,
-                bio,
-                branch,
-                year,
-                created_at
-            `,
-            [
-                name,
-                email,
-                passwordHash,
-                branch || null,
-                year || null
-            ]
-        );
-
-        // 5. Send response
         res.status(201).json({
             success: true,
             message: "Registration successful",
-            data: result.rows[0]
+            data: {
+                id: user._id.toString(),
+                name: user.name,
+                email: user.email,
+                role: user.role,
+                bio: user.bio ?? null,
+                branch: user.branch ?? null,
+                year: user.year ?? null,
+                created_at: user.created_at
+            }
         });
 
     } catch (error) {
+        if (error.code === 11000) {
+            return res.status(409).json({
+                success: false,
+                message: "Email already registered"
+            });
+        }
+
+        if (error.name === "ValidationError") {
+            return res.status(400).json({
+                success: false,
+                message: error.message
+            });
+        }
+
         console.error("Registration error:", error);
 
         res.status(500).json({
@@ -96,51 +110,38 @@ const login = async (req, res) => {
             });
         }
 
-        // 2. Find user
-        const result = await pool.query(
-            `
-            SELECT
-                id,
-                name,
-                email,
-                password_hash,
-                role,
-                bio,
-                branch,
-                year
-            FROM users
-            WHERE email = $1
-            `,
-            [email]
-        );
+        if (typeof email !== "string") {
+            return res.status(400).json({
+                success: false,
+                message: "Email must be a valid string"
+            });
+        }
 
-        // 3. User doesn't exist
-        if (result.rows.length === 0) {
+        if (
+            typeof password !== "string" ||
+            Buffer.byteLength(password, "utf8") > MAX_BCRYPT_PASSWORD_BYTES
+        ) {
             return res.status(401).json({
                 success: false,
                 message: "Invalid email or password"
             });
         }
 
-        const user = result.rows[0];
+        const user = await User.findOne({ email: email.trim().toLowerCase() });
+        const passwordHash = user ? user.password_hash : await dummyPasswordHash;
+        const passwordMatch = await bcrypt.compare(password, passwordHash);
 
-        // 4. Compare password
-        const passwordMatch = await bcrypt.compare(
-            password,
-            user.password_hash
-        );
-
-        if (!passwordMatch) {
+        if (!user || !passwordMatch) {
             return res.status(401).json({
                 success: false,
                 message: "Invalid email or password"
             });
         }
 
-        // 5. Create JWT
+        const userId = user._id.toString();
         const token = jwt.sign(
             {
-                id: user.id,
+                id: userId,
                 role: user.role
             },
             process.env.JWT_SECRET,
@@ -155,13 +156,13 @@ const login = async (req, res) => {
             message: "Login successful",
             token,
             data: {
-                id: user.id,
+                id: userId,
                 name: user.name,
                 email: user.email,
                 role: user.role,
-                bio: user.bio,
-                branch: user.branch,
-                year: user.year
+                bio: user.bio ?? null,
+                branch: user.branch ?? null,
+                year: user.year ?? null
             }
         });
 

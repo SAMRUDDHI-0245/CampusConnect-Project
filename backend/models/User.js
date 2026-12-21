@@ -34,7 +34,7 @@ const userSchema = new mongoose.Schema(
             min: 1,
             max: 4,
             validate: {
-                validator: Number.isInteger,
+                validator: (value) => value == null || Number.isInteger(value),
                 message: "Year must be an integer"
             }
         }

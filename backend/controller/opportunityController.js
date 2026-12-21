@@ -1,31 +1,29 @@
-const pool = require("../db");
+const mongoose = require("mongoose");
+const Opportunity = require("../models/Opportunity");
+const User = require("../models/User");
 
+const serializeOpportunity = (opportunity) => ({
+    id: opportunity._id.toString(),
+    created_by: opportunity.created_by.toString(),
+    title: opportunity.title,
+    description: opportunity.description,
+    type: opportunity.type,
+    deadline: opportunity.deadline ?? null,
+    created_at: opportunity.created_at,
+    updated_at: opportunity.updated_at
+});
 
-// GET ALL OPPORTUNITIES
+const isValidObjectId = (id) => mongoose.isObjectIdOrHexString(id);
 
 const getOpportunities = async (req, res) => {
     try {
-        const result = await pool.query(
-            `
-            SELECT
-                id,
-                created_by,
-                title,
-                description,
-                type,
-                deadline,
-                created_at,
-                updated_at
-            FROM opportunities
-            ORDER BY created_at DESC
-            `
-        );
+        const opportunities = await Opportunity.find({})
+            .sort({ created_at: -1 });
 
         res.status(200).json({
             success: true,
-            data: result.rows
+            data: opportunities.map(serializeOpportunity)
         });
-
     } catch (error) {
         console.error("Error fetching opportunities:", error);
 
@@ -36,23 +34,11 @@ const getOpportunities = async (req, res) => {
     }
 };
 
-
-
-// CREATE OPPORTUNITY
-
 const createOpportunity = async (req, res) => {
     try {
-        const {
-            title,
-            description,
-            type,
-            deadline
-        } = req.body;
-
-        // User identity comes from verified JWT
+        const { title, description, type, deadline } = req.body;
         const created_by = req.user.id;
 
-        // Validate required fields
         if (!title || !description || !type) {
             return res.status(400).json({
                 success: false,
@@ -60,38 +46,43 @@ const createOpportunity = async (req, res) => {
             });
         }
 
-        const result = await pool.query(
-            `
-            INSERT INTO opportunities
-                (created_by, title, description, type, deadline)
-            VALUES
-                ($1, $2, $3, $4, $5)
-            RETURNING
-                id,
-                created_by,
-                title,
-                description,
-                type,
-                deadline,
-                created_at,
-                updated_at
-            `,
-            [
-                created_by,
-                title,
-                description,
-                type,
-                deadline || null
-            ]
-        );
+        if (!isValidObjectId(created_by)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid user ID"
+            });
+        }
+
+        const creatorExists = await User.exists({ _id: created_by });
+
+        if (!creatorExists) {
+            return res.status(400).json({
+                success: false,
+                message: "Opportunity creator not found"
+            });
+        }
+
+        const opportunity = await Opportunity.create({
+            created_by,
+            title,
+            description,
+            type,
+            deadline: deadline || null
+        });
 
         res.status(201).json({
             success: true,
             message: "Opportunity created successfully",
-            data: result.rows[0]
+            data: serializeOpportunity(opportunity)
         });
-
     } catch (error) {
+        if (error.name === "ValidationError" || error.name === "CastError") {
+            return res.status(400).json({
+                success: false,
+                message: error.message
+            });
+        }
+
         console.error("Error creating opportunity:", error);
 
         res.status(500).json({
@@ -101,20 +92,11 @@ const createOpportunity = async (req, res) => {
     }
 };
 
-
-
-// UPDATE OPPORTUNITY
-
 const updateOpportunity = async (req, res) => {
     try {
         const { id } = req.params;
-
-        const {
-            title,
-            description,
-            type,
-            deadline
-        } = req.body;
+        const { title, description, type, deadline } = req.body;
+        const userId = req.user.id;
 
         if (!title && !description && !type && !deadline) {
             return res.status(400).json({
@@ -123,42 +105,56 @@ const updateOpportunity = async (req, res) => {
             });
         }
 
-        const result = await pool.query(
-            `
-            UPDATE opportunities
-            SET
-                title = COALESCE($1, title),
-                description = COALESCE($2, description),
-                type = COALESCE($3, type),
-                deadline = COALESCE($4, deadline),
-                updated_at = CURRENT_TIMESTAMP
-            WHERE id = $5
-            RETURNING
-                id,
-                created_by,
-                title,
-                description,
-                type,
-                deadline,
-                created_at,
-                updated_at
-            `,
-            [
-                title || null,
-                description || null,
-                type || null,
-                deadline || null,
-                id
-            ]
-        );
+        if (!isValidObjectId(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid opportunity ID"
+            });
+        }
+
+        if (!isValidObjectId(userId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid user ID"
+            });
+        }
+
+        const opportunity = await Opportunity.findById(id);
+
+        if (!opportunity) {
+            return res.status(404).json({
+                success: false,
+                message: "Opportunity not found"
+            });
+        }
+
+        if (opportunity.created_by.toString() !== userId) {
+            return res.status(403).json({
+                success: false,
+                message: "You are not allowed to perform this action"
+            });
+        }
+
+        if (title) opportunity.title = title;
+        if (description) opportunity.description = description;
+        if (type) opportunity.type = type;
+        if (deadline) opportunity.deadline = deadline;
+
+        await opportunity.save();
 
         res.status(200).json({
             success: true,
             message: "Opportunity updated successfully",
-            data: result.rows[0]
+            data: serializeOpportunity(opportunity)
         });
-
     } catch (error) {
+        if (error.name === "ValidationError" || error.name === "CastError") {
+            return res.status(400).json({
+                success: false,
+                message: error.message
+            });
+        }
+
         console.error("Error updating opportunity:", error);
 
         res.status(500).json({
@@ -168,30 +164,59 @@ const updateOpportunity = async (req, res) => {
     }
 };
 
-
-
-// DELETE OPPORTUNITY
-
 const deleteOpportunity = async (req, res) => {
     try {
         const { id } = req.params;
+        const userId = req.user.id;
 
-        const result = await pool.query(
-            `
-            DELETE FROM opportunities
-            WHERE id = $1
-            RETURNING id, title
-            `,
-            [id]
-        );
+        if (!isValidObjectId(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid opportunity ID"
+            });
+        }
+
+        if (!isValidObjectId(userId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid user ID"
+            });
+        }
+
+        const opportunity = await Opportunity.findById(id);
+
+        if (!opportunity) {
+            return res.status(404).json({
+                success: false,
+                message: "Opportunity not found"
+            });
+        }
+
+        if (opportunity.created_by.toString() !== userId) {
+            return res.status(403).json({
+                success: false,
+                message: "You are not allowed to perform this action"
+            });
+        }
+
+        await opportunity.deleteOne();
 
         res.status(200).json({
             success: true,
             message: "Opportunity deleted successfully",
-            data: result.rows[0]
+            data: {
+                id: opportunity._id.toString(),
+                title: opportunity.title
+            }
         });
-
     } catch (error) {
+        if (error.name === "CastError") {
+            return res.status(400).json({
+                success: false,
+                message: error.message
+            });
+        }
+
         console.error("Error deleting opportunity:", error);
 
         res.status(500).json({
@@ -200,10 +225,6 @@ const deleteOpportunity = async (req, res) => {
         });
     }
 };
-
-
-
-// EXPORT CONTROLLERS
 
 module.exports = {
     getOpportunities,

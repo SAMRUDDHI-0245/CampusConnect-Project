@@ -3,6 +3,7 @@ const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
 const connectDB = require("./config/db");
+const validateEnvironment = require("./config/validateEnvironment");
 const authRoutes = require("./routes/authRoutes");
 const opportunityRoutes = require("./routes/opportunityRoutes");
 const logger = require("./middleware/logger");
@@ -66,6 +67,7 @@ app.get("/api/db-test", async (req, res) => {
 
 const startServer = async () => {
     try {
+        validateEnvironment();
         await connectDB();
         app.listen(PORT, () => {
             console.log(
