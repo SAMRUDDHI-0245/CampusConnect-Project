@@ -1,134 +1,198 @@
 # CampusConnect
+### A Student Community & Collaboration Platform
 
-CampusConnect is a student community platform for discovering peers, building connections, sharing opportunities, and managing applications.
+CampusConnect is a full-stack MERN application developed by Samruddhi Lande to help students discover opportunities, connect with peers, showcase their skills and collaborate on projects.
 
-## Technology
+## 1. Project Overview
 
-- **MongoDB Atlas** with Mongoose
-- **Express.js** and **Node.js**
-- **React** and **Vite**
-- JWT authentication and bcryptjs password hashing
+CampusConnect provides a centralized platform where students can create profiles, explore project opportunities, apply for collaborations and manage their applications.
 
-## Architecture
+The goal is to simplify student networking and make collaboration opportunities more accessible.
+
+## 2. Features
+
+- **Authentication:** Student registration, login and JWT-based authentication.
+- **Profile Management:** View and update student profiles.
+- **Opportunity Management:** Create, browse, edit and delete opportunities.
+- **Applications:** Apply for opportunities and manage application status.
+- **Authorization:** Protected routes and role-based access control.
+- **Admin:** Protected admin dashboard endpoint.
+
+## 3. Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| React.js | Frontend |
+| Node.js | Backend runtime |
+| Express.js | REST APIs |
+| MongoDB Atlas | Database |
+| Mongoose | Database modelling |
+| JWT & bcrypt | Authentication and password security |
+| Vite | Frontend development |
+| Git & GitHub | Version control |
+
+## 4. Application Architecture
+
+CampusConnect follows a client-server architecture. The React frontend communicates with the Express backend through REST APIs, while Mongoose handles database operations.
 
 ```text
-backend/
-  config/       MongoDB connection and environment validation
-  controller/   Authentication, profile, opportunity, and application logic
-  middleware/   JWT authentication, authorization, and request logging
-  models/       Mongoose models
-  routes/       Express API routes
-  test/         Backend unit and live integration tests
-frontend/
-  src/services/ Frontend API clients
-databases/      Historical SQL design artifacts (not used by the backend)
+       React Frontend
+              |
+           REST APIs
+              |
+      Node.js + Express
+              |
+     Routes & Controllers
+              |
+           Mongoose
+              |
+        MongoDB Atlas
 ```
 
-The React/Vite frontend calls the Express API at `http://localhost:3000` by default. The API connects to MongoDB before it starts listening.
+## 5. Project Structure
 
-## Main features
+```text
+CampusConnect/
+├── backend/
+│   ├── config/
+│   ├── controller/
+│   ├── middleware/
+│   ├── models/
+│   ├── routes/
+│   └── test/
+│
+├── frontend/
+│   ├── public/
+│   └── src/
+│       ├── components/
+│       ├── context/
+│       ├── pages/
+│       ├── services/
+│       └── utils/
+│
+├── .gitignore
+└── README.md
+```
 
-- Student registration and login
-- JWT-protected profile retrieval and updates
-- Public opportunity listings and owner-controlled opportunity CRUD
-- Opportunity applications, student application history, owner-only applicant views, and status updates
-- Role-protected admin dashboard
-- Student skills, connections, and reports are represented in the data design/models, but there are no corresponding API routes in the current backend
+## 6. Installation and Setup
 
-## MongoDB Atlas setup
+**Prerequisites:** Node.js, npm, Git and a MongoDB Atlas account.
 
-1. Create an Atlas cluster and database user.
-2. Allow the development machine's IP in Atlas Network Access.
-3. Copy the cluster connection URI and substitute the database user, password, cluster host, and database name. URL-encode special characters in the password.
-4. Do not commit the real URI or credentials.
+### Clone the repository
 
-## Environment configuration
+```bash
+git clone https://github.com/SAMRUDDHI-0245/CampusConnect-Project.git
+cd CampusConnect-Project
+```
 
-Create `backend/.env` from `backend/.env.example` and set:
+### Install dependencies
 
-| Variable | Purpose |
-| --- | --- |
-| `PORT` | Backend HTTP port (defaults to `3000`) |
-| `MONGODB_URI` | MongoDB connection string; required |
-| `JWT_SECRET` | Secret used to sign and verify JWTs; required |
-| `CLIENT_URL` | Allowed frontend origin (development default: `http://localhost:5173`) |
-
-The backend exits before listening if `MONGODB_URI` or `JWT_SECRET` is missing. Keep `backend/.env` private and use a strong, unique JWT secret.
-
-## Install and run
-
-Install backend dependencies:
-
-```sh
+```bash
 npm install --prefix backend
+npm install --prefix frontend
 ```
 
-Configure `backend/.env`, then start the backend:
+### Configure environment variables
 
-```sh
+Create `backend/.env` using `backend/.env.example` and configure the required MongoDB connection string and other environment variables.
+
+### Run the backend
+
+```bash
 npm start --prefix backend
 ```
 
-In another terminal, install and start the frontend:
+### Run the frontend
 
-```sh
-npm install --prefix frontend
+Open another terminal:
+
+```bash
 npm run dev --prefix frontend
 ```
 
-The Vite development server normally runs at `http://localhost:5173`.
+**Application URLs:**
+- Frontend: http://localhost:5173
+- Backend: http://localhost:3000
 
-## API overview
+## 7. API Functionality
 
-All routes below are served from `http://localhost:3000`. Protected routes require `Authorization: Bearer <JWT>`.
+| Module | Operations |
+|---|---|
+| Authentication | Registration and login |
+| Profile | Retrieve and update profiles |
+| Opportunities | Create, read, update and delete |
+| Applications | Apply, view applicants and update status |
+| Admin | Protected dashboard endpoint |
 
-| Method | Path | Access |
-| --- | --- | --- |
-| `POST` | `/api/auth/register` | Public |
-| `POST` | `/api/auth/login` | Public |
-| `GET`, `PATCH` | `/api/profile` | Authenticated user |
-| `GET` | `/api/opportunities` | Public |
-| `POST` | `/api/opportunities` | Authenticated user |
-| `PATCH`, `DELETE` | `/api/opportunities/:id` | Opportunity owner |
-| `POST` | `/api/applications/:opportunityId` | Authenticated student |
-| `GET` | `/api/applications/my` | Authenticated student |
-| `GET` | `/api/applications/opportunity/:opportunityId` | Opportunity owner |
-| `PATCH` | `/api/applications/:id` | Opportunity owner |
-| `GET` | `/api/admin/dashboard` | Admin |
-| `GET` | `/api/health`, `/api/db-test` | Health checks |
+**Database Health Check:** `GET /api/db-test`
 
-## Authentication and authorization
+## 8. Application Screenshots
 
-Registration stores a bcryptjs password hash and login returns a signed JWT. Password hashes are not included in API responses. The frontend should send the token as a bearer token for protected requests. Opportunity modifications and applicant details are restricted to the opportunity owner; the admin dashboard requires the `ADMIN` role.
+Screenshots of the main application workflows:
 
-## Tests
+- Landing Page
+- Registration and Login
+- Student Dashboard
+- Opportunities
+- Create Opportunity
+- Applications
 
-Run the backend unit tests:
+*Add actual application screenshots here.*
 
-```sh
-node --test backend/test/models.test.js backend/test/authController.test.js backend/test/profileController.test.js backend/test/opportunityController.test.js backend/test/applicationController.test.js backend/test/authorize.test.js backend/test/config.test.js
+## 9. Testing and Validation
+
+The application was tested for:
+
+- User registration and login.
+- Duplicate registration and invalid credentials.
+- Password hashing and authentication.
+- Profile and opportunity operations.
+- Application submission and duplicate prevention.
+- Authorization and access control.
+- MongoDB connectivity and data persistence.
+
+Run backend tests:
+
+```bash
+npm test --prefix backend
 ```
 
-The live integration check requires a reachable MongoDB instance, valid backend environment settings, and a running backend:
+**Result:** 39 backend tests passed during development. Live integration testing with MongoDB Atlas was also completed.
 
-```sh
-node backend/test/live-integration.js
-```
+## 10. AI Development Experience – Code0
 
-Build the frontend:
+The Code0 VS Code Extension was used as an AI-assisted development tool during implementation, debugging and testing.
 
-```sh
-npm run build --prefix frontend
-```
+### Development Activities
 
-## GitHub
+1. **MongoDB Integration:** Assisted with Mongoose configuration and database connectivity.
+2. **Database Models:** Assisted with schema creation and validation.
+3. **Authentication:** Assisted with JWT authentication, password hashing and validation.
+4. **Backend APIs:** Assisted with profile, opportunity and application API migration.
+5. **Testing & Debugging:** Assisted with resolving integration issues and improving tests.
 
-Repository: [SAMRUDDHI-0245/CampusConnect-Project](https://github.com/SAMRUDDHI-0245/CampusConnect-Project)
+**Independent Verification:** Database connectivity, API responses, authentication workflows and database operations were independently tested. The backend test suite passed 39 tests, and live integration testing was completed.
 
-## Screenshots
+## 11. Known Limitations
 
-Add current application screenshots here:
+- Skills and connection models exist, but their complete API workflows are not implemented.
+- Reporting model exists, but reporting APIs are not implemented.
+- Admin dashboard functionality is currently limited.
 
-- `![CampusConnect home page](docs/screenshots/home.png)` — Home page
-- `![CampusConnect opportunities](docs/screenshots/opportunities.png)` — Opportunities
-- `![CampusConnect profile](docs/screenshots/profile.png)` — Student profile
+## 12. Future Enhancements
+
+- Complete student networking functionality.
+- Skill management and matching.
+- Reporting and moderation system.
+- Expanded admin dashboard.
+- Notifications and real-time communication.
+
+## 13. Project Maintainer
+
+**Samruddhi Lande**
+
+[GitHub Profile](https://github.com/SAMRUDDHI-0245)
+
+---
+
+*CampusConnect – Connecting Students, Creating Opportunities.*
