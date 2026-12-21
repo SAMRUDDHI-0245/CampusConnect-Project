@@ -1,7 +1,5 @@
 # CampusConnect
 
-# CampusConnect
-
 CampusConnect is a student community platform for discovering peers, building connections, sharing opportunities, and managing applications.
 
 ## Technology Stack
